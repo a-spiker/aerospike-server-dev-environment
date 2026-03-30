@@ -1,7 +1,7 @@
 # 🛠 Aerospike Server Dev Environment (Devcontainers + macOS ARM)
 
 This repo contains a ready-to-use **devcontainer-based development environment** for building and testing the [Aerospike Database Server](https://github.com/citrusleaf/aerospike-server) on **macOS with Apple Silicon (M1/M2/M3)** using **Docker and VSCode/Cursor**.
-The root of this repository is mounted on the dev container so that changes made to source code cloned in this directory take effect both on the host machine and container.
+The repository root is mounted into the container at `/workspace` via the `workspaceMount` property, so changes made on the host are immediately reflected inside the container and vice versa.
 
 ---
 
@@ -14,15 +14,16 @@ The root of this repository is mounted on the dev container so that changes made
 
   ```bash
   git clone https://github.com/citrusleaf/aerospike-server.git
+  ```
 
 ## Folder Structure
 
 ```
-your-project-root/
+your-project-root/           # Mounted at /workspace inside the container
 ├── .devcontainer/
 │   ├── Dockerfile           # Defines Ubuntu-based dev image
-│   └── devcontainer.json    # Mounts and sets up workspace
-├── aerospike-server/        # Your local source clone (you need to clone the server manually)
+│   └── devcontainer.json    # Workspace mount, ports, and extensions config
+├── aerospike-server/        # Your local source clone (clone manually)
 ```
 
 ## ⚙️ What This Devcontainer Provides
@@ -34,6 +35,7 @@ your-project-root/
 - Support for:
     - Git operations via mounted .gitconfig and .ssh keys
     - Running on ARM Mac
+- Forwarded ports: 3000–3003, 8081, 22
 - No automatic post-create build — you control when to build/run
 - Easily customizable
 
@@ -44,22 +46,28 @@ your-project-root/
 3. When prompted, choose "Reopen in Container".
 4. Once inside the container terminal, run:
    ```bash
-   cd /workspace
+   cd /workspace/aerospike-server
    ./bin/install-dependencies.sh
    git submodule update --init --recursive
    make -j$(nproc)
    ```
 5. You're ready to develop, test, and run the Aerospike Server.
 
-## Host Config Mounting
+## Workspace & Host Config Mounting
 
-This setup mounts your Git and SSH settings from the host:
+The workspace is mounted via the top-level `workspaceMount` property:
+
+```json
+"workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+"workspaceFolder": "/workspace"
+```
+
+Git and SSH settings from the host are mounted separately:
 
 ```json
 "mounts": [
-  "source=${localWorkspaceFolder}/aerospike-server,target=/workspace,type=bind",
-  "source=${env:HOME}/.gitconfig,target=/root/.gitconfig,type=bind",
-  "source=${env:HOME}/.ssh,target=/root/.ssh,type=bind"
+  { "source": "${env:HOME}/.gitconfig", "target": "/root/.gitconfig", "type": "bind" },
+  { "source": "${env:HOME}/.ssh", "target": "/root/.ssh", "type": "bind" }
 ]
 ```
 
